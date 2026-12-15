@@ -129,3 +129,182 @@ diff --git a/listen_tcp_test.go b/listen_tcp_test.go
 +	}
 +	listener.Close()
 +}
+diff --git a/durable.go b/durable.go
+new file mode 100644
+index 0000000..3b48b8f
+--- /dev/null
++++ b/durable.go
+@@ -0,0 +1,44 @@
++package hap
++
++import (
++	"os"
++	"path/filepath"
++	"runtime"
++)
++
++// Keep the previous file intact until the replacement is durable. Temporary
++// files never match the .pairing suffix, even after an unclean shutdown.
++func replaceFile(path string, value []byte) error {
++	dir := filepath.Dir(path)
++	f, err := os.CreateTemp(dir, ".hap-*")
++	if err != nil {
++		return err
++	}
++	defer os.Remove(f.Name())
++	if _, err = f.Write(value); err == nil {
++		err = f.Sync()
++	}
++	if closeErr := f.Close(); err == nil {
++		err = closeErr
++	}
++	if err != nil {
++		return err
++	}
++	if err = os.Rename(f.Name(), path); err != nil {
++		return err
++	}
++	return syncDirectory(dir)
++}
++
++func syncDirectory(dir string) error {
++	// Windows does not support fsync on directory handles.
++	if runtime.GOOS == "windows" {
++		return nil
++	}
++	d, err := os.Open(dir)
++	if err != nil {
++		return err
++	}
++	defer d.Close()
++	return d.Sync()
++}
+diff --git a/durable_test.go b/durable_test.go
+new file mode 100644
+index 0000000..090ffc8
+--- /dev/null
++++ b/durable_test.go
+@@ -0,0 +1,72 @@
++package hap
++
++import (
++	"bytes"
++	"io"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"testing"
++
++	"github.com/brutella/hap/tlv8"
++)
++
++func TestDurablePairingReplaceAndReopen(t *testing.T) {
++	dir := t.TempDir()
++	st := &storer{NewFsStore(dir)}
++	p := Pairing{Name: "test", PublicKey: bytes.Repeat([]byte{1}, 32), Permission: PermissionAdmin}
++	if err := st.SavePairing(p); err != nil {
++		t.Fatal(err)
++	}
++	key := keyForPairingName(p.Name)
++	before, err := st.Get(key)
++	if err != nil {
++		t.Fatal(err)
++	}
++	old, err := os.Open(filepath.Join(dir, key))
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer old.Close()
++	p.Permission = 0
++	if err := st.SavePairing(p); err != nil {
++		t.Fatal(err)
++	}
++	if data, err := io.ReadAll(old); err != nil || !bytes.Equal(data, before) {
++		t.Fatalf("previous file modified: %v", err)
++	}
++	reopened := &storer{NewFsStore(dir)}
++	got, err := reopened.Pairing(p.Name)
++	if err != nil || got.Permission != p.Permission || !bytes.Equal(got.PublicKey, p.PublicKey) {
++		t.Fatalf("reopen: %+v %v", got, err)
++	}
++	if err := reopened.DeletePairing(p.Name); err != nil {
++		t.Fatal(err)
++	}
++	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
++		t.Fatalf("remaining files: %v %v", entries, err)
++	}
++}
++
++func TestDurablePairSetupFailure(t *testing.T) {
++	dir := t.TempDir()
++	srv := &Server{st: &storer{NewFsStore(dir)}}
++	p := Pairing{Name: "test", Permission: PermissionAdmin}
++	// A directory in place of the target forces rename to fail even as root.
++	key := keyForPairingName(p.Name)
++	if err := os.Mkdir(filepath.Join(dir, key), 0700); err != nil {
++		t.Fatal(err)
++	}
++	w := httptest.NewRecorder()
++	srv.finishPairSetup(w, p, pairSetupM6Payload{State: M6, EncryptedData: []byte{1}})
++	var response pairSetupPayload
++	if err := tlv8.Unmarshal(w.Body.Bytes(), &response); err != nil {
++		t.Fatal(err)
++	}
++	if response.State != M6 || response.Error != TlvErrorUnknown || len(response.EncryptedData) != 0 {
++		t.Fatalf("unexpected response: %+v", response)
++	}
++	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 || !entries[0].IsDir() {
++		t.Fatalf("failed replacement: %v %v", entries, err)
++	}
++}
+diff --git a/fs.go b/fs.go
+index 441ceab..44e45ba 100644
+--- a/fs.go
++++ b/fs.go
+@@ -30,3 +30,3 @@ func NewFsStore(dir string) Store {
+ func (fs *fsStore) Set(key string, value []byte) error {
+-	return os.WriteFile(fs.filePathToFile(key), value, 0640)
++	return replaceFile(fs.filePathToFile(key), value)
+ }
+@@ -39,3 +39,7 @@ func (fs *fsStore) Get(key string) ([]byte, error) {
+ func (fs *fsStore) Delete(key string) error {
+-	return os.Remove(fs.filePathToFile(key))
++	path := fs.filePathToFile(key)
++	if err := os.Remove(path); err != nil {
++		return err
++	}
++	return syncDirectory(filepath.Dir(path))
+ }
+@@ -73,3 +77,3 @@ func migrate(st *storer) error {
+ 		}
+-		st.SetString("schema", "1")
++		return st.SetString("schema", "1")
+ 	case "1": // up to date
+@@ -182,2 +186,4 @@ func (st *storer) Pairings() []Pairing {
+ 				arr = append(arr, p)
++			} else {
++				log.Info.Printf("cannot read HomeKit pairing %s: %v", k, err)
+ 			}
+diff --git a/pair-setup.go b/pair-setup.go
+index f232f0e..f721b08 100644
+--- a/pair-setup.go
++++ b/pair-setup.go
+@@ -249,4 +249,2 @@ func (srv *Server) pairSetupM5(res http.ResponseWriter, req *http.Request, data
+ 	}
+-	tlv8OK(res, resp)
+-
+ 	log.Debug.Println("storing public key for", encData.Identifier)
+@@ -258,3 +256,12 @@ func (srv *Server) pairSetupM5(res http.ResponseWriter, req *http.Request, data
+ 	}
+-	srv.savePairing(p)
++	srv.finishPairSetup(res, p, resp)
++}
++
++func (srv *Server) finishPairSetup(res http.ResponseWriter, p Pairing, resp pairSetupM6Payload) {
++	if err := srv.savePairing(p); err != nil {
++		log.Info.Println("cannot persist HomeKit pairing:", err)
++		tlv8Error(res, M6, TlvErrorUnknown)
++		return
++	}
++	tlv8OK(res, resp)
+ }

@@ -20,13 +20,14 @@
 
 - `characteristic.C.RemoteWriteFunc` 接受远程命令但不改变缓存值，也处理同值写入；本地 `SetValue` 发布检测状态，普通配件不受影响。应用回归测试位于 `internal/wol/`。
 - TCP 地址占用时可取消地重试约 65 秒，处理 OpenWrt 上的 TIME_WAIT；其他错误立即返回，不共享端口。补充测试随补丁生成。
+- HomeKit 数据先写入同目录临时文件并同步，再原子替换并同步目录。删除配对也同步目录。首次配对保存成功后才回复成功，读取损坏记录时输出日志。已有空文件无法还原，需从有效备份恢复或重新配对。
 
 ### 准备与检查
 
 ```sh
 ./scripts/prepare-hap.sh
 ./scripts/test-prepare-hap.sh
-(cd third_party/hap && go test -race ./characteristic && go test -race -run '^TestListenTCP' .)
+(cd third_party/hap && go test -race ./characteristic && go test -race -run '^Test(ListenTCP|Durable)' .)
 ```
 
 ### 升级上游
