@@ -13,21 +13,20 @@ import (
 	"github.com/brutella/hap/accessory"
 )
 
-// Run owns the HomeKit server and an optional background worker. It waits for
-// the worker to exit before returning, so no polling survives server shutdown.
-func Run(parent context.Context, cfg Config, accessories []*accessory.A, worker func(context.Context)) error {
+// New configures a server before accessory-specific handlers are registered.
+func New(cfg Config, accessories []*accessory.A) (*hap.Server, error) {
 	if problems := cfg.Problems(); len(problems) > 0 {
-		return fmt.Errorf("HomeKit config: %v", problems)
+		return nil, fmt.Errorf("HomeKit config: %v", problems)
 	}
 	if len(accessories) == 0 {
-		return fmt.Errorf("at least one accessory is required")
+		return nil, fmt.Errorf("at least one accessory is required")
 	}
 	if err := os.MkdirAll(cfg.StoragePath, 0700); err != nil {
-		return fmt.Errorf("create storage: %w", err)
+		return nil, fmt.Errorf("create storage: %w", err)
 	}
 	server, err := hap.NewServer(hap.NewFsStore(cfg.StoragePath), accessories[0], accessories[1:]...)
 	if err != nil {
-		return fmt.Errorf("create HomeKit server: %w", err)
+		return nil, fmt.Errorf("create HomeKit server: %w", err)
 	}
 	server.Pin = cfg.Pin
 	if cfg.ListenAddress != "" {
@@ -35,6 +34,16 @@ func Run(parent context.Context, cfg Config, accessories []*accessory.A, worker 
 	}
 	if len(cfg.Interfaces) > 0 {
 		server.Ifaces = cfg.Interfaces
+	}
+	return server, nil
+}
+
+// Run owns the HomeKit server and an optional background worker. It waits for
+// the worker to exit before returning, so no polling survives server shutdown.
+func Run(parent context.Context, cfg Config, accessories []*accessory.A, worker func(context.Context)) error {
+	server, err := New(cfg, accessories)
+	if err != nil {
+		return err
 	}
 	ctx, stop := signal.NotifyContext(parent, os.Interrupt, syscall.SIGTERM)
 	defer stop()

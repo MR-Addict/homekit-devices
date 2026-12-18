@@ -1,0 +1,11 @@
+--- a/serviceHandle.go
++++ b/serviceHandle.go
+@@ -22 +22,7 @@
+-	h.service.Text = text
++	// Serialize pairing updates with registration, keeping old snapshots valid.
++	mu := r.(*responder).mutex
++	mu.Lock()
++	defer mu.Unlock()
++	updated := *h.service
++	updated.Text = text
++	h.service = &updated

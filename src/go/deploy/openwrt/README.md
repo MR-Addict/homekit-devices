@@ -9,17 +9,18 @@
 | WOL / PVE | [WOL 部署](wol/README.md) | 32042 | `/etc/homekit-wol/` |
 | 温度 | [温度部署](temperature/README.md) | 32043 | `/etc/homekit-temperature/` |
 | Chromecast | [Chromecast 部署](chromecast/README.md) | 32044 | `/etc/homekit-chromecast/` |
+| Tapo C260 | [C260 部署](../../docs/c260.md) | 32045 | `/etc/homekit-c260/` |
 
 ## 构建与准备
 
-以下本地命令从 `src/go/` 执行。将 `ROUTER_HOST` 替换为实际路由器地址，设置 `app` 为 `wol`、`temperature` 或 `chromecast`。后续本地步骤在同一 shell 中执行，每次安装一个应用：
+以下本地命令从 `src/go/` 执行。将 `ROUTER_HOST` 替换为实际路由器地址，设置 `app` 为 `wol`、`temperature`、`chromecast` 或 `c260`。后续本地步骤在同一 shell 中执行，每次安装一个应用：
 
 ```sh
 set -eu
 router='root@ROUTER_HOST'
 app='wol'
 service="homekit-$app"
-./scripts/build-openwrt.sh
+if [ "$app" = c260 ]; then ./scripts/build-c260.sh; else ./scripts/build-openwrt.sh; fi
 ssh "$router" 'uname -m; ip -4 addr show'
 cp -n "deploy/openwrt/$app/config.example.yaml" "deploy/openwrt/$app/config.yaml"
 chmod 600 "deploy/openwrt/$app/config.yaml"
