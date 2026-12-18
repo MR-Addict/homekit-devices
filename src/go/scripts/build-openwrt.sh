@@ -1,9 +1,13 @@
 #!/bin/sh
 set -eu
-cd "$(dirname "$0")/.."
-./scripts/prepare-hap.sh
-./scripts/prepare-atvremote.sh
+script_dir=$(CDPATH= cd "$(dirname "$0")" && pwd)
+. "$script_dir/build-common.sh"
+script_name=build-openwrt
+arch=${1:-arm64}
+check_arch "$arch"
+require_upx
+prepare_dependencies
 mkdir -p bin
 for name in homekit-wol homekit-temperature homekit-chromecast; do
-    GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "bin/$name-linux-arm64" "./cmd/$name"
+    build_go "$name" "$arch" "./cmd/$name"
 done

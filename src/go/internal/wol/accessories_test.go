@@ -56,7 +56,7 @@ func TestBuildServerAccessoriesCreatesBridgeAndSwitches(t *testing.T) {
 			Name:         "Wake Targets",
 			Pin:          "46637726",
 			StoragePath:  "./db",
-			Manufacturer: "homekit-wol",
+			Manufacturer: "homekit-devices",
 			Model:        "wake-switch",
 			Firmware:     "1.0.0",
 		},

@@ -1,22 +1,26 @@
 homekit:
   name: "Wake on LAN"
+  pin: "466-37-726"
   storage_path: "/etc/homekit-wol/db"
   listen_address: ":32042"
   interfaces: ["br-lan"]
+  serial_number: "wol-01"
 wol:
   broadcast_ip: "192.0.2.255"
   port: 9
 devices:
-  - name: "服务器"
+  - name: "server"
     mac: "02:00:00:00:00:01"
-    # 可选：启用 PVE 状态检测与正常关机；不配置则仅发送 WOL。
-    # options:
-    #   type: pve
-    #   host: "192.0.2.10"
-    #   token: "<用户>@pve!<令牌名>=<密钥>"
-    # Linux 主机也可配置 Agent（与上方 PVE 配置二选一）：
-    # options:
-    #   type: agent
-    #   host: "192.0.2.10"
-    #   token: "<random-token>"
-    #   port: 32045  # 默认值，可省略
+  # - name: "server-pve"
+  #   mac: "02:00:00:00:00:02"
+  #   options:
+  #     type: "pve"
+  #     host: "192.0.2.10"
+  #     token: "<user>@pve!<token>=<secret>"
+  # - name: "server-agent"
+  #   mac: "02:00:00:00:00:03"
+  #   options:
+  #     type: "agent"
+  #     host: "192.0.2.11"
+  #     token: "<token>"
+  #     port: 32045

@@ -41,7 +41,7 @@ func Load(path string) (Config, error) {
 	}
 	h := &cfg.HomeKit
 	h.Normalize()
-	h.ApplyDefaults(hapserver.Config{Name: "C260", Manufacturer: "TP-Link", Model: "Tapo C260", Firmware: "1.0.0"})
+	h.ApplyDefaults(hapserver.Config{Name: "C260", Manufacturer: hapserver.DefaultManufacturer, Model: "tapo-c260", Firmware: hapserver.DefaultFirmware})
 	if h.ListenAddress == "" {
 		h.ListenAddress = ":32045"
 	}

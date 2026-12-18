@@ -1,8 +1,10 @@
 # 台灯（lamp）
 
-ESP32 台灯控制，接入 Apple HomeKit。可在「家庭」App 中开关灯，也可通过实体按键本地翻转状态。
+[HomeSpan 设备](../README.md) · [BLE 配网页面](../../web/ble-provision/README.md)
 
-固件会广播 `HS-Lamp-xxxx` BLE 配网服务。操作方法见 [BLE 配网页面](../../web/ble-provision/README.md)。
+ESP32 台灯控制，接入 Apple HomeKit，支持 Apple Home 开关和实体按键本地切换。
+
+BLE 配网服务名为 `HS-Lamp-xxxx`，操作方法见 [BLE 配网页面](../../web/ble-provision/README.md)。
 
 ## 接线与配置
 
@@ -13,7 +15,7 @@ ESP32 台灯控制，接入 Apple HomeKit。可在「家庭」App 中开关灯�
 | 驱动引脚 C | 27 |
 | 按键 | 15 |
 
-修改 `lamp.ino` 中 `new HSTableLamp(25, 26, 27, 15)` 的参数即可适配自己的接线。
+修改 `lamp.ino` 中 `new HSTableLamp(25, 26, 27, 15)` 的参数适配接线。
 
 ## 烧录与使用
 

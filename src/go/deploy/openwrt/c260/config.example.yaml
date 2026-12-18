@@ -1,11 +1,11 @@
 homekit:
-  name: C260
-  pin: "" # Fill in an eight-digit HomeKit PIN.
-  storage_path: /etc/homekit-c260/db
-  listen_address: "192.0.2.1:32045"
+  name: "C260"
+  pin: "466-37-726"
+  storage_path: "/etc/homekit-c260/db"
+  listen_address: ":32045"
   interfaces: ["br-lan"]
-  serial_number: Tapo-C260-01
+  serial_number: "c260-01"
 camera:
-  ip: 192.0.2.10
+  ip: "192.0.2.10"
   username: ""
   password: ""

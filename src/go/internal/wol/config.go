@@ -13,14 +13,11 @@ import (
 )
 
 const (
-	defaultBridgeName   = "Wake Targets"
-	defaultPin          = "46637726"
-	defaultStoragePath  = "./db"
-	defaultBroadcastIP  = "255.255.255.255"
-	defaultPort         = 9
-	defaultManufacturer = "homekit-wol"
-	defaultModel        = "wake-switch"
-	defaultFirmware     = "1.0.0"
+	defaultBridgeName  = "Wake Targets"
+	defaultStoragePath = "./db"
+	defaultBroadcastIP = "255.255.255.255"
+	defaultPort        = 9
+	defaultModel       = "wake-switch"
 )
 
 type Config struct {
@@ -95,7 +92,7 @@ func (cfg *Config) normalize() {
 }
 
 func (cfg *Config) applyDefaults() {
-	cfg.HomeKit.ApplyDefaults(hapserver.Config{Name: defaultBridgeName, Pin: defaultPin, StoragePath: defaultStoragePath, Manufacturer: defaultManufacturer, Model: defaultModel, Firmware: defaultFirmware})
+	cfg.HomeKit.ApplyDefaults(hapserver.Config{Name: defaultBridgeName, Pin: hapserver.DefaultPIN, StoragePath: defaultStoragePath, Manufacturer: hapserver.DefaultManufacturer, Model: defaultModel, Firmware: hapserver.DefaultFirmware})
 	if cfg.WOL.BroadcastIP == "" {
 		cfg.WOL.BroadcastIP = defaultBroadcastIP
 	}

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"homekit-devices/internal/hapserver"
 )
 
 func TestLoadAppliesDefaultsAndNormalizesValues(t *testing.T) {
@@ -78,8 +80,8 @@ devices:
 	if err != nil {
 		t.Fatalf("Load() returned error: %v", err)
 	}
-	if cfg.HomeKit.Pin != defaultPin {
-		t.Fatalf("expected default pin %q, got %q", defaultPin, cfg.HomeKit.Pin)
+	if cfg.HomeKit.Pin != hapserver.DefaultPIN {
+		t.Fatalf("expected default pin %q, got %q", hapserver.DefaultPIN, cfg.HomeKit.Pin)
 	}
 }
 

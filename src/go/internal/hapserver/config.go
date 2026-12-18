@@ -9,6 +9,12 @@ import (
 	"github.com/brutella/hap"
 )
 
+const (
+	DefaultPIN          = "46637726"
+	DefaultManufacturer = "homekit-devices"
+	DefaultFirmware     = "1.0.0"
+)
+
 type Config struct {
 	Name          string   `yaml:"name"`
 	Pin           string   `yaml:"pin"`
